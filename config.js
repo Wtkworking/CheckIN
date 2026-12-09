@@ -4,5 +4,5 @@
 window.CHECKIN_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbwuXx83vYWa8PNj-C0_fFTLOW92hxDGCjK6Ja-vA4fLoQ5gHyGnJ0E-ANzDy2Bn6gqXJw/exec",
   EVENT_TITLE: "Homeroom DIT68",
-  EVENT_SUBTITLE: "ชี้แจงการเลือกสายการเรียน"
+  EVENT_SUBTITLE: "ชี้แจงการเลือกสายการเรียนและการฝึกงาน"
 };
