@@ -16,24 +16,7 @@
 </header>
 
 <main>
-  <div class="stage">
-    <canvas id="hero" aria-label="ตัวละคร 3D ประจำสายการเรียน ลากเพื่อหมุนได้" role="img"></canvas>
-    <div id="heroFallback" class="fallback" hidden>🛡️</div>
-    <div id="levelup" class="levelup" aria-hidden="true">LEVEL UP!</div>
-    <div id="classTag" class="classtag">ROOKIE</div>
-  </div>
-
   <div id="demoBanner" class="banner" hidden>โหมดทดลอง: ยังไม่ได้เชื่อมต่อ Google Sheet ข้อมูลจะไม่ถูกบันทึกจริง (ลองใช้รหัส 0000000000)</div>
-
-  <section id="formCard" class="card">
-    <h2>PLAYER LOGIN <small>Check in เข้า Homeroom เพื่อปลดล็อกตัวละคร อาวุธ และชุดเกราะ</small></h2>
-    <form id="form" novalidate>
-      <label for="sid">รหัสนักศึกษา 10 หลัก</label>
-      <input id="sid" name="sid" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="68400xxxxx" required>
-      <p id="err" class="err" role="alert" hidden></p>
-      <button id="btn" type="submit">▶ CHECK IN</button>
-    </form>
-  </section>
 
   <section id="doneCard" class="card done" hidden>
     <div class="status"><span class="tick" aria-hidden="true">✓</span> CHECK IN แล้ว</div>
@@ -51,6 +34,23 @@
     </div>
     <p id="rookieNote" class="note" style="margin:14px 0 0" hidden>คุณยังไม่ได้เลือกสายการเรียน เลือกสายเพื่อปลดล็อกคลาสของตัวเอง: Graphics, Data Science หรือ Infrastructure</p>
     <button id="reset" class="link" type="button">ไม่ใช่ฉัน / ใช้รหัสอื่น</button>
+  </section>
+
+  <div class="stage">
+    <canvas id="hero" aria-label="ตัวละคร 3D ประจำสายการเรียน ลากเพื่อหมุนได้" role="img"></canvas>
+    <div id="heroFallback" class="fallback" hidden>🛡️</div>
+    <div id="levelup" class="levelup" aria-hidden="true">LEVEL UP!</div>
+    <div id="classTag" class="classtag">ROOKIE</div>
+  </div>
+
+  <section id="formCard" class="card">
+    <h2>PLAYER LOGIN <small>Check in เข้า Homeroom เพื่อปลดล็อกตัวละคร อาวุธ และชุดเกราะ</small></h2>
+    <form id="form" novalidate>
+      <label for="sid">รหัสนักศึกษา 10 หลัก</label>
+      <input id="sid" name="sid" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="68400xxxxx" required>
+      <p id="err" class="err" role="alert" hidden></p>
+      <button id="btn" type="submit">▶ CHECK IN</button>
+    </form>
   </section>
 
   <div id="heroPad" hidden></div>
