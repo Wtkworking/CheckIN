@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homeroom Quest DIT68 Check-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Homeroom Quest</p>
+  <h1 id="evTitle"></h1>
+  <p class="sub" id="evSub"></p>
+</header>
+
+<main>
+  <div class="stage">
+    <canvas id="hero" aria-label="ตัวละคร 3D ประจำสายการเรียน ลากเพื่อหมุนได้" role="img"></canvas>
+    <div id="heroFallback" class="fallback" hidden>🛡️</div>
+    <div id="levelup" class="levelup" aria-hidden="true">LEVEL UP!</div>
+    <div id="classTag" class="classtag">ROOKIE</div>
+  </div>
+
+  <div id="demoBanner" class="banner" hidden>โหมดทดลอง: ยังไม่ได้เชื่อมต่อ Google Sheet ข้อมูลจะไม่ถูกบันทึกจริง (ลองใช้รหัส 0000000000)</div>
+
+  <section id="formCard" class="card">
+    <h2>PLAYER LOGIN <small>Check in เข้า Homeroom เพื่อปลดล็อกตัวละคร อาวุธ และชุดเกราะ</small></h2>
+    <form id="form" novalidate>
+      <label for="sid">รหัสนักศึกษา 10 หลัก</label>
+      <input id="sid" name="sid" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="68400xxxxx" required>
+      <p id="err" class="err" role="alert" hidden></p>
+      <button id="btn" type="submit">▶ CHECK IN</button>
+    </form>
+  </section>
+
+  <section id="doneCard" class="card done" hidden>
+    <div class="status"><span class="tick" aria-hidden="true">✓</span> CHECK IN แล้ว</div>
+    <p class="name" id="sName"></p>
+    <p class="lv"><b>Lv.2</b> นักศึกษาชั้นปีที่ 2</p>
+    <dl>
+      <div><dt>PLAYER ID · รหัสนักศึกษา</dt><dd id="sId"></dd></div>
+      <div><dt>GUILD · กลุ่ม</dt><dd id="sGroup"></dd></div>
+      <div><dt>CLASS · สายการเรียน</dt><dd id="sTrack" class="cls"></dd></div>
+      <div><dt>เวลา Check in</dt><dd id="sTime"></dd></div>
+    </dl>
+    <div class="xp">
+      <p><span>เควสต์ปี 2 ที่รออยู่</span><span>21 วิชา · 62 หน่วยกิต</span></p>
+      <div class="bar"><i id="xpBar"></i></div>
+    </div>
+    <p id="rookieNote" class="note" style="margin:14px 0 0" hidden>คุณยังไม่ได้เลือกสายการเรียน เลือกสายเพื่อปลดล็อกคลาสของตัวเอง: Graphics, Data Science หรือ Infrastructure</p>
+    <button id="reset" class="link" type="button">ไม่ใช่ฉัน / ใช้รหัสอื่น</button>
+  </section>
+
+  <div id="heroPad" hidden></div>
+
+  <section id="planCard" class="card" hidden>
+    <h2>QUEST LOG · แผนการลงทะเบียนเรียน ปี 2 <small>ปีการศึกษา 2569 · หลักสูตรเทคโนโลยีดิจิทัลและสารสนเทศ รุ่น 6811 กลุ่ม DIT-PIM-G-1</small></h2>
+    <p id="planNote" class="note" hidden>แผนนี้เป็นของกลุ่ม DIT-PIM-G-1 กลุ่มของคุณอาจมีแผนต่างออกไป โปรดสอบถามอาจารย์ที่ปรึกษา</p>
+    <div id="plan"></div>
+    <p class="total">รวมหน่วยกิตทั้งปี 2: <strong>62</strong> หน่วยกิต</p>
+  </section>
+</main>
+
+<footer>สำหรับนักศึกษา DIT รุ่น 68 เท่านั้น</footer>
+
+<script src="vendor/three.min.js"></script>
+<script src="hero.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  var CFG = window.CHECKIN_CONFIG || {};
+  var API = (CFG.API_URL || "").trim();
+  var KEY = "dit68_homeroom_checkin";
+  var $ = function (id) { return document.getElementById(id); };
+
+  // แผนการเรียนปี 2 (2569) จากระบบจัดการตารางเรียน-ตารางสอน
+  var PLAN = [
+    { term: "STAGE 1.1", th: "รอบการเรียน 1.1", courses: [
+      ["1312102", "จริยธรรมและมาตรฐานทางเทคโนโลยีสารสนเทศ", "3 (3-0-6)"],
+      ["1312207", "พาณิชย์อิเล็กทรอนิกส์", "3 (3-0-6)"],
+      ["1312208", "ระบบฐานข้อมูลและข้อมูลขนาดใหญ่", "3 (2-2-5)"],
+      ["1313320", "การศึกษาเฉพาะเรื่องทางดิจิทัลเทคโนโลยี 1", "3 (3-0-6)"],
+      ["EN60206", "ภาษาอังกฤษเพื่อการนำเสนอและการสื่อสารในเชิงธุรกิจ", "2 (1-2-3)"]
+    ]},
+    { term: "STAGE 1.2", th: "รอบการเรียน 1.2", sum: "รวมรอบการเรียน 1: 29 หน่วยกิต", courses: [
+      ["1312205", "การวางแผนทรัพยากรทางธุรกิจขององค์กรโดยรวมสำหรับธุรกิจ", "3 (3-0-6)"],
+      ["1312206", "ความมั่นคงของเทคโนโลยีสารสนเทศและเทคโนโลยีบล็อกเชน", "3 (3-0-6)"],
+      ["1312209", "โครงสร้างข้อมูลและขั้นตอนวิธี", "3 (2-2-5)"],
+      ["1312212", "ระบบโครงข่ายและคลาวด์", "3 (2-2-5)"],
+      ["HM60102", "หมากล้อมกับการพัฒนาความคิด", "3 (3-0-6)"]
+    ]},
+    { term: "STAGE 2.1", th: "รอบการเรียน 2.1", courses: [
+      ["1313301", "การตลาดดิจิทัล", "3 (3-0-6)"],
+      ["1313302", "สร้างโมเดลสามมิติและการเคลื่อนไหวตัวละครสามมิติ", "3 (2-2-5)"],
+      ["1313309", "อินเทอร์เน็ตของสรรพสิ่ง", "3 (2-2-5)"],
+      ["CN60101", "ภาษาจีนเพื่อการสื่อสาร 1", "3 (3-0-6)"],
+      ["JN60101", "ภาษาญี่ปุ่นเพื่อการสื่อสาร 1", "3 (3-0-6)"],
+      ["SC60106", "การใช้โปรแกรมประยุกต์เพื่องานด้านวิทยาศาสตร์", "3 (2-2-5)"]
+    ]},
+    { term: "STAGE 2.2", th: "รอบการเรียน 2.2", sum: "รวมรอบการเรียน 2: 33 หน่วยกิต", courses: [
+      ["1312313", "วิศวกรรมซอฟต์แวร์และการวิเคราะห์ระบบ", "3 (2-2-5)"],
+      ["1312413", "การจัดการโครงการเทคโนโลยีสารสนเทศ", "3 (3-0-6)"],
+      ["1313304", "การออกแบบและพัฒนาเกม", "3 (2-2-5)"],
+      ["1313306", "ระบบธุรกิจอัจฉริยะ", "3 (3-0-6)"],
+      ["1313321", "การศึกษาเฉพาะเรื่องทางดิจิทัลเทคโนโลยี 2", "3 (3-0-6)"]
+    ]}
+  ];
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function renderPlan() {
+    var box = $("plan");
+    box.textContent = "";
+    PLAN.forEach(function (t) {
+      var h = el("h3", null, t.term); h.appendChild(el("span", null, t.th)); box.appendChild(h);
+      var ul = el("ul", "courses");
+      t.courses.forEach(function (c) {
+        var li = el("li");
+        li.appendChild(el("span", "code", c[0]));
+        li.appendChild(el("span", "cname", c[1]));
+        var cr = el("span", "credit"); cr.appendChild(el("b", null, "+" + parseInt(c[2], 10) + " EXP")); cr.appendChild(document.createTextNode(c[2] + " หน่วยกิต")); li.appendChild(cr);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      if (t.sum) box.appendChild(el("p", "sum", t.sum));
+    });
+  }
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+  function save(v) { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) {} }
+
+  var heroOk = false;
+  function setHero(track) {
+    var c = window.Hero ? Hero.classOf(track) : { title: "Rookie", css: "#ffd23f" };
+    document.documentElement.style.setProperty("--cls", c.css);
+    $("classTag").textContent = c.title.toUpperCase();
+    if (heroOk) Hero.setClass(track);
+    return c;
+  }
+
+  function show(rec, fresh) {
+    $("formCard").hidden = true;
+    $("doneCard").hidden = false;
+    $("heroPad").hidden = !heroOk;
+    $("planCard").hidden = false;
+    $("sName").textContent = rec.student.name;
+    $("sId").textContent = rec.student.id;
+    $("sGroup").textContent = rec.student.group;
+    var c = setHero(rec.student.track);
+    var chosen = c.key !== "rookie";
+    $("sTrack").textContent = chosen ? rec.student.track + " (" + c.title + ")" : "ยังไม่เลือก";
+    $("rookieNote").hidden = chosen;
+    setTimeout(function () { $("xpBar").style.width = "100%"; }, 50);
+    if (fresh) {
+      if (heroOk) Hero.levelUp();
+      var lu = $("levelup"); lu.classList.remove("play"); void lu.offsetWidth; lu.classList.add("play");
+    }
+    $("sTime").textContent = rec.checkedInAt + " น.";
+    $("planNote").hidden = rec.student.group === "DIT-PIM-G-1";
+    renderPlan();
+    window.scrollTo(0, 0);
+  }
+
+  function fail(msg) { var e = $("err"); e.textContent = msg; e.hidden = false; }
+
+  function demoCheckin(id) {
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        if (id !== "0000000000") return resolve({ ok: false, error: "not_found" });
+        var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+        resolve({ ok: true, already: false,
+          student: { id: id, name: "นักศึกษา ทดลองระบบ", group: "DIT-PIM-G-1", track: "Graphics" },
+          checkedInAt: p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes()) });
+      }, 400);
+    });
+  }
+
+  function apiCheckin(id) {
+    var url = API + (API.indexOf("?") < 0 ? "?" : "&") + "action=checkin&id=" + encodeURIComponent(id);
+    return fetch(url, { redirect: "follow" }).then(function (r) { return r.json(); });
+  }
+
+  heroOk = !!(window.Hero && Hero.mount($("hero"), "rookie"));
+  if (heroOk) Hero.controls($("heroPad"));
+  else { $("hero").hidden = true; $("heroFallback").hidden = false; }
+
+  $("evTitle").textContent = CFG.EVENT_TITLE || "Homeroom";
+  $("evSub").textContent = CFG.EVENT_SUBTITLE || "";
+  if (!API) $("demoBanner").hidden = false;
+
+  $("sid").addEventListener("input", function () {
+    this.value = this.value.replace(/\D/g, "");
+    $("err").hidden = true;
+  });
+
+  $("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var id = $("sid").value.trim();
+    if (!/^\d{10}$/.test(id)) return fail("กรุณากรอกรหัสนักศึกษาให้ครบ 10 หลัก");
+    var btn = $("btn");
+    btn.disabled = true; btn.textContent = "กำลัง CHECK IN...";
+    (API ? apiCheckin(id) : demoCheckin(id)).then(function (res) {
+      if (res && res.ok) {
+        var rec = { student: res.student, checkedInAt: res.checkedInAt };
+        if (API) save(rec);
+        show(rec, true);
+      } else if (res && res.error === "not_found") {
+        fail("ไม่พบรหัสนี้ในรายชื่อ กรุณาตรวจสอบรหัสอีกครั้ง หรือแจ้งอาจารย์ที่ปรึกษา");
+      } else {
+        fail("ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง");
+      }
+    }).catch(function () {
+      fail("เชื่อมต่อระบบไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
+    }).then(function () {
+      btn.disabled = false; btn.textContent = "▶ CHECK IN";
+    });
+  });
+
+  $("reset").addEventListener("click", function () {
+    save(null);
+    $("doneCard").hidden = true; $("planCard").hidden = true; $("formCard").hidden = false;
+    $("xpBar").style.width = "0"; setHero("rookie"); $("heroPad").hidden = true;
+    $("sid").value = ""; $("sid").focus();
+  });
+
+  var saved = API ? load() : null;
+  if (saved && saved.student) show(saved, false);
+})();
+</script>
+</body>
+</html>

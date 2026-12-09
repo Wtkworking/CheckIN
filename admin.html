@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>สรุป Check-in Homeroom DIT68</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Game Master · สำหรับอาจารย์</p>
+  <h1>สรุป Check-in Homeroom DIT68</h1>
+</header>
+
+<main class="wide">
+  <section id="loginCard" class="card">
+    <h2>เข้าสู่หน้าสรุป</h2>
+    <form id="login">
+      <label for="key">รหัสอาจารย์ (ADMIN_KEY ที่ตั้งไว้ใน Apps Script)</label>
+      <input id="key" type="password" autocomplete="off" required>
+      <p id="err" class="err" role="alert" hidden></p>
+      <button type="submit">ดูสรุป</button>
+    </form>
+  </section>
+
+  <div id="board" hidden>
+    <div class="stats" id="stats"></div>
+    <section class="card">
+      <div class="tools">
+        <input id="q" placeholder="ค้นหาชื่อหรือรหัส" aria-label="ค้นหาชื่อหรือรหัส">
+        <select id="fStatus" aria-label="กรองสถานะ">
+          <option value="">ทุกสถานะ</option><option value="in">Check in แล้ว</option><option value="out">ยังไม่ Check in</option>
+        </select>
+        <select id="fTrack" aria-label="กรองสายการเรียน"><option value="">ทุกสาย</option></select>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>ที่</th><th>รหัส</th><th>ชื่อ - นามสกุล</th><th>กลุ่ม</th><th>สายการเรียน</th><th>สถานะ</th><th>เวลา</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="muted" id="updated" style="margin:12px 0 0"></p>
+    </section>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var API = ((window.CHECKIN_CONFIG || {}).API_URL || "").trim();
+  var $ = function (id) { return document.getElementById(id); };
+  var key = "", data = [], timer = null;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function fail(m) { $("err").textContent = m; $("err").hidden = false; }
+
+  function fetchList() {
+    var url = API + (API.indexOf("?") < 0 ? "?" : "&") + "action=list&key=" + encodeURIComponent(key);
+    return fetch(url, { redirect: "follow" }).then(function (r) { return r.json(); });
+  }
+
+  function stat(n, label) { var d = el("div", "stat"); d.appendChild(el("b", null, n)); d.appendChild(el("span", null, label)); return d; }
+
+  function render() {
+    var inCount = data.filter(function (s) { return s.checkedInAt; }).length;
+    var st = $("stats"); st.textContent = "";
+    st.appendChild(stat(inCount + " / " + data.length, "Check in แล้ว"));
+    st.appendChild(stat(data.length - inCount, "ยังไม่ Check in"));
+    var tracks = {};
+    data.forEach(function (s) { var t = tracks[s.track] = tracks[s.track] || [0, 0]; t[1]++; if (s.checkedInAt) t[0]++; });
+    Object.keys(tracks).forEach(function (t) { st.appendChild(stat(tracks[t][0] + " / " + tracks[t][1], t)); });
+
+    var sel = $("fTrack");
+    if (sel.options.length === 1) Object.keys(tracks).forEach(function (t) { sel.appendChild(new Option(t, t)); });
+
+    var q = $("q").value.trim().toLowerCase(), fs = $("fStatus").value, ft = sel.value;
+    var tb = $("rows"); tb.textContent = "";
+    var n = 0;
+    data.forEach(function (s) {
+      if (q && (s.id + " " + s.name).toLowerCase().indexOf(q) < 0) return;
+      if (fs === "in" && !s.checkedInAt) return;
+      if (fs === "out" && s.checkedInAt) return;
+      if (ft && s.track !== ft) return;
+      var tr = el("tr");
+      [++n, s.id, s.name, s.group, s.track].forEach(function (v) { tr.appendChild(el("td", null, v)); });
+      var td = el("td"); td.appendChild(el("span", "pill " + (s.checkedInAt ? "in" : "out"), s.checkedInAt ? "Check in แล้ว" : "ยังไม่ Check in")); tr.appendChild(td);
+      tr.appendChild(el("td", null, s.checkedInAt || "-"));
+      tb.appendChild(tr);
+    });
+    $("updated").textContent = "อัปเดตล่าสุด " + new Date().toLocaleTimeString("th-TH") + " (รีเฟรชอัตโนมัติทุก 15 วินาที)";
+  }
+
+  function refresh(first) {
+    return fetchList().then(function (res) {
+      if (!res || !res.ok) { if (first) fail(res && res.error === "forbidden" ? "รหัสอาจารย์ไม่ถูกต้อง" : "ระบบขัดข้อง กรุณาลองใหม่"); return false; }
+      data = res.students; render(); return true;
+    }).catch(function () { if (first) fail("เชื่อมต่อระบบไม่ได้"); return false; });
+  }
+
+  $("login").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("err").hidden = true;
+    if (!API) return fail("ยังไม่ได้ตั้งค่า API_URL ในไฟล์ config.js");
+    key = $("key").value;
+    refresh(true).then(function (ok) {
+      if (!ok) return;
+      $("loginCard").hidden = true; $("board").hidden = false;
+      timer = setInterval(function () { refresh(false); }, 15000);
+    });
+  });
+  ["q", "fStatus", "fTrack"].forEach(function (id) { $(id).addEventListener("input", render); });
+})();
+</script>
+</body>
+</html>

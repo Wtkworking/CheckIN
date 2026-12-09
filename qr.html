@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>QR Check-in Homeroom DIT68</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Homeroom Quest</p>
+  <h1 id="evTitle"></h1>
+  <p class="sub" id="evSub"></p>
+</header>
+
+<div class="qrwrap">
+  <div>
+    <div class="qrbox" id="qr" role="img" aria-label="QR code สำหรับเปิดหน้า Check in"></div>
+  </div>
+  <div class="qrside">
+    <h2>สแกน QR เพื่อ CHECK IN</h2>
+    <ol class="steps">
+      <li>เปิดกล้องมือถือแล้วสแกน QR code</li>
+      <li>กรอกรหัสนักศึกษา 10 หลัก</li>
+      <li>กด CHECK IN เพื่อปลดล็อกตัวละครและดูแผนการเรียนปี 2</li>
+    </ol>
+    <p class="url" id="url"></p>
+    <div class="stage"><canvas id="hero" aria-label="ตัวละคร 3D ลากเพื่อหมุนได้" role="img"></canvas></div>
+    <div id="heroPad" hidden></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="vendor/qrcode.min.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="hero.js"></script>
+<script>
+(function () {
+  var CFG = window.CHECKIN_CONFIG || {};
+  document.getElementById("evTitle").textContent = CFG.EVENT_TITLE || "Homeroom";
+  document.getElementById("evSub").textContent = CFG.EVENT_SUBTITLE || "";
+  // ลิงก์หน้า Check in = ที่อยู่เดียวกับหน้านี้ แต่เป็น index.html
+  var target = (CFG.CHECKIN_URL || "").trim() || location.href.replace(/qr\.html.*$/, "");
+  document.getElementById("url").textContent = target;
+  new QRCode(document.getElementById("qr"), { text: target, width: 640, height: 640, correctLevel: QRCode.CorrectLevel.M });
+
+  // สลับโชว์ตัวละครทั้ง 3 สาย
+  var tracks = ["Graphics", "Data Science", "Infrastructure"], i = 0;
+  function apply() { document.documentElement.style.setProperty("--cls", Hero.classOf(tracks[i]).css); }
+  if (window.Hero && Hero.mount(document.getElementById("hero"), tracks[0])) {
+    apply();
+    // สลับสายอัตโนมัติจนกว่าจะมีคนกดปุ่มบังคับ
+    var timer = setInterval(function () { i = (i + 1) % 3; Hero.setClass(tracks[i]); apply(); }, 5000);
+    var pad = document.getElementById("heroPad");
+    Hero.controls(pad, function () { clearInterval(timer); });
+    pad.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
