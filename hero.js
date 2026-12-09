@@ -21,13 +21,20 @@
   var ARMORS = ["ชุดประจำสาย", "Shadow", "Royal"];
   var DEFAULT_WEAPON = { gfx: 2, data: 1, infra: 0, rookie: 0 };
   var GEAR_KEY = "dit68_hero_gear";
-  var gear = { weapon: null, armor: 0 };
-  try { var gsaved = JSON.parse(localStorage.getItem(GEAR_KEY)); if (gsaved) gear = { weapon: gsaved.weapon, armor: gsaved.armor || 0 }; } catch (e) {}
+  var COLORS = [["แดง", 0xff3b3b], ["ส้ม", 0xff8a1f], ["เหลือง", 0xffd23f], ["เขียวมะนาว", 0xa6f03c], ["เขียว", 0x1fc977], ["เขียวน้ำทะเล", 0x18c8b0],
+                ["ฟ้า", 0x35d6ff], ["น้ำเงิน", 0x2f8bff], ["คราม", 0x5b5bff], ["ม่วง", 0xa25bff], ["ชมพู", 0xff3d9a], ["ขาวเงิน", 0xe6ecf7]];
+  var gear = { weapon: null, armor: 0, color: null };
+  try { var gsaved = JSON.parse(localStorage.getItem(GEAR_KEY)); if (gsaved) gear = { weapon: gsaved.weapon, armor: gsaved.armor || 0, color: gsaved.color == null ? null : gsaved.color }; } catch (e) {}
   function saveGear() { try { localStorage.setItem(GEAR_KEY, JSON.stringify(gear)); } catch (e) {} }
 
   function palette(c, armor) {
+    // สีที่ผู้เล่นเลือก: ชุดประจำสายเปลี่ยนสีเกราะ ส่วน Shadow/Royal เปลี่ยนสีแสงและผ้าคลุม
+    if (gear.color != null && COLORS[gear.color]) {
+      var col = COLORS[gear.color][1];
+      c = { main: col, dark: new T.Color(col).multiplyScalar(0.2).getHex(), accent: col === c.accent ? 0xffffff : c.accent, key: c.key };
+    }
     if (armor === 1) return { main: 0x36425f, dark: 0x10141f, accent: c.main, cape: c.main, metal: 0.5, rough: 0.35, emis: 0x0b1020 };
-    if (armor === 2) return { main: 0xffc21f, dark: 0xf4f0e2, accent: c.main, cape: 0xc4162f, metal: 0.3, rough: 0.3, emis: 0x5a3a00, darkMetal: 0.15 };
+    if (armor === 2) return { main: 0xffc21f, dark: 0xf4f0e2, accent: c.main, cape: gear.color != null ? c.main : 0xc4162f, metal: 0.3, rough: 0.3, emis: 0x5a3a00, darkMetal: 0.15 };
     return { main: c.main, dark: c.dark, accent: c.accent, cape: c.accent, metal: 0.45, rough: 0.35 };
   }
 
@@ -255,7 +262,7 @@
     state.hero.group.add(state.hero.orbit);
     state.scene.add(state.hero.group);
     var p = state.hero.pal;
-    state.ringMat.color.setHex(p.accent); state.rim.color.setHex(c.main);
+    state.ringMat.color.setHex(p.accent); state.rim.color.setHex(gear.color != null ? COLORS[gear.color][1] : c.main);
     state.pulse.material.color.setHex(p.accent); state.pmat.color.setHex(c.accent);
     listeners.forEach(function (f) { f(); });
   }
@@ -263,6 +270,7 @@
   function setClass(track) { if (state) { state.track = track; rebuild(); } }
   function setWeapon(i) { gear.weapon = i; saveGear(); rebuild(); }
   function setArmor(i) { gear.armor = i; saveGear(); rebuild(); }
+  function setColor(i) { gear.color = gear.color === i ? null : i; saveGear(); rebuild(); }   // กดสีเดิมซ้ำ = กลับเป็นสีประจำสาย
 
   function action(name) {
     if (!state) return;
@@ -307,15 +315,23 @@
     acts.forEach(function (a) { r1.appendChild(actBtns[a[0]] = btn(a[1], "act", function () { action(a[0]); })); });
     var r2 = row("อาวุธ"), wBtns = WEAPONS.map(function (n, i) { return r2.appendChild(btn(n, "chip", function () { setWeapon(i); })); });
     var r3 = row("ชุดเกราะ"), aBtns = ARMORS.map(function (n, i) { return r3.appendChild(btn(n, "chip", function () { setArmor(i); })); });
+    var r4 = row("สี"); r4.classList.add("colors");
+    var cBtns = COLORS.map(function (c, i) {
+      var b = btn("", "swatch", function () { setColor(i); });
+      b.setAttribute("aria-label", "สี" + c[0]); b.title = c[0];
+      b.style.setProperty("background", "#" + ("00000" + c[1].toString(16)).slice(-6), "important");
+      return r4.appendChild(b);
+    });
     function refresh() {
       if (!state) return;
       ["walk", "run"].forEach(function (m) { actBtns[m].setAttribute("aria-pressed", state.mode === m); });
       var w = currentWeapon();
       wBtns.forEach(function (b, i) { b.setAttribute("aria-pressed", i === w); });
       aBtns.forEach(function (b, i) { b.setAttribute("aria-pressed", i === gear.armor); });
+      cBtns.forEach(function (b, i) { b.setAttribute("aria-pressed", i === gear.color); });
     }
     listeners.push(refresh); refresh();
   }
 
-  window.Hero = { mount: mount, setClass: setClass, setWeapon: setWeapon, setArmor: setArmor, action: action, levelUp: levelUp, controls: controls, classOf: classOf };
+  window.Hero = { mount: mount, setClass: setClass, setWeapon: setWeapon, setArmor: setArmor, setColor: setColor, action: action, levelUp: levelUp, controls: controls, classOf: classOf };
 })();
